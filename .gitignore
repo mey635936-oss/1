@@ -1,0 +1,19 @@
+# Local secrets and database — never commit these
+.env
+.env.local
+.env.*.local
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+prisma/backups/
+
+# Build output
+.next/
+out/
+node_modules/
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
