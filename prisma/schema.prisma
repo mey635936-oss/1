@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String?
+  passwordHash  String?
+  provider      String         @default("email") // email | google | github
+  githubToken   String?
+  githubUser    String?
+  stores        Store[]
+  recoveryCodes RecoveryCode[]
+  createdAt     DateTime       @default(now())
+}
+
+model RecoveryCode {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  code      String   // Unique 4-letter uppercase code per user
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Store {
+  id           String        @id @default(cuid())
+  name         String        @default("Zorith Store")
+  slug         String        @unique
+  ownerId      String
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  products       Product[]
+  orders         Order[]
+  themeConfigs   ThemeConfig[]
+  paymentMethods PaymentMethod[]
+  createdAt      DateTime      @default(now())
+}
+
+model Product {
+  id           String   @id @default(cuid())
+  storeId      String
+  store        Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  title        String
+  description  String   @default("")
+  price        Float    @default(0)
+  currency     String   @default("PKR")
+  comparePrice Float?
+  costPerItem  Float?
+  sku          String   @default("")
+  barcode      String?
+  stock        Int      @default(0)
+  outOfStock   Boolean  @default(false)
+  status       String   @default("Active") // Active | Draft | Unlisted
+  category     String   @default("General")
+  vendor       String   @default("Zorith")
+  tags         String   @default("")
+  mediaJson    String   @default("[]") // Unlimited photos, videos, and video URLs
+  seoTitle     String   @default("")
+  seoSlug      String   @unique
+  seoDesc      String   @default("")
+  seoKeywords  String   @default("[]")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Order {
+  id                String   @id @default(cuid())
+  orderNumber       String   @unique
+  storeId           String
+  store             Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  customerName      String
+  customerPhone     String
+  customerAddress   String
+  customerEmail     String?  // Optional at checkout
+  itemsJson            String   // Line items snapshot
+  total                Float
+  paymentStatus        String   @default("Pending") // Pending | Paid | Failed | Refunded
+  paymentChannel       String   @default("online") // cod | online | other
+  paymentMethodId      String?
+  paymentMethodLabel   String?
+  paymentMethodDetails String?  // Snapshot so the order keeps the details it was placed with
+  paymentReference     String?  // Customer transaction id / sender number (never a PIN or password)
+  fulfillmentStatus    String   @default("Unfulfilled")
+  createdAt            DateTime @default(now())
+}
+
+model PaymentMethod {
+  id            String   @id @default(cuid())
+  storeId       String
+  store         Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  type          String   // easypaisa | jazzcash | bank | paypal | other
+  label         String
+  accountName   String
+  accountNumber String   // account / IBAN / wallet number / PayPal email
+  bankName      String?
+  country       String?
+  instructions  String   @default("")
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model ThemeConfig {
+  id              String   @id @default(cuid())
+  storeId         String
+  store           Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  themeName       String   @default("")
+  deploymentType  String   @default("none") // none | vercel | external
+  githubRepo      String?
+  vercelUrl       String?
+  externalUrl     String?
+  completedBlocks String   @default("[]")
+  updatedAt       DateTime @updatedAt
+}
